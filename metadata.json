@@ -1,0 +1,6 @@
+{
+  "name": "AI Homework Solver & Tutor",
+  "description": "An interactive full-stack AI homework solver and step-by-step academic tutor supporting text queries and image uploads.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

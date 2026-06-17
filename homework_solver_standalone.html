@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Socratic Tutor - Standalone Learning Companion</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  
+  <!-- React & ReactDOM (Production) CDNs -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  
+  <!-- Babel Compiler CDN (To parse modern React JSX directly in the browser) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Marked.js CDN for elegant, secure Markdown rendering in the browser -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Simple styled scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Markdown rendering styles */
+    .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+      font-weight: 600;
+      color: #0f172a;
+      margin-top: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+    .markdown-body h1 { font-size: 1.4rem; }
+    .markdown-body h2 { font-size: 1.2rem; }
+    .markdown-body h3 { font-size: 1.05rem; }
+    .markdown-body p {
+      margin-bottom: 0.75rem;
+      line-height: 1.6;
+      color: #334155;
+    }
+    .markdown-body ul, .markdown-body ol {
+      margin-left: 1.5rem;
+      margin-bottom: 0.75rem;
+      list-style-type: unset;
+    }
+    .markdown-body li {
+      margin-bottom: 0.25rem;
+    }
+    .markdown-body code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+      background: #f1f5f9;
+      padding: 0.15rem 0.35rem;
+      border-radius: 4px;
+      color: #0f172a;
+    }
+    .markdown-body pre {
+      background: #0f172a;
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin-bottom: 1rem;
+    }
+    .markdown-body pre code {
+      background: transparent;
+      padding: 0;
+      color: #f8fafc;
+    }
+    .markdown-body blockquote {
+      border-left: 4px solid #6366f1;
+      padding-left: 1rem;
+      color: #475569;
+      font-style: italic;
+      margin: 1rem 0;
+    }
+    /* Dark mode classes for markdown */
+    .dark .markdown-body h1, .dark .markdown-body h2, .dark .markdown-body h3 {
+      color: #f1f5f9;
+    }
+    .dark .markdown-body p {
+      color: #cbd5e1;
+    }
+    .dark .markdown-body code {
+      background: #1e293b;
+      color: #f1f5f9;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 transition-colors duration-200">
+
+  <div id="root"></div>
+
+  <!-- React JSX Application Structure -->
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    const SUBJECTS = [
+      {
+        id: "Math",
+        name: "Mathematics",
+        icon: "calculator",
+        colorClass: "text-amber-600 bg-amber-50 hover:bg-amber-100 dark:text-amber-400 dark:bg-amber-950/30",
+        bgLight: "bg-amber-50/50",
+        borderClass: "border-amber-200",
+        placeholderText: "e.g., Solve 3x + 5 = 20, or find the derivative of sin(x)*cos(x)",
+      },
+      {
+        id: "Science",
+        name: "Physics / General Science",
+        icon: "compass",
+        colorClass: "text-blue-600 bg-blue-50 hover:bg-blue-100 dark:text-blue-400 dark:bg-blue-950/30",
+        bgLight: "bg-blue-50/50",
+        borderClass: "border-blue-200",
+        placeholderText: "e.g., Explain Newton's Second Law of Motion or calculate the speed of a falling object.",
+      },
+      {
+        id: "Chemistry",
+        name: "Chemistry",
+        icon: "cpu",
+        colorClass: "text-emerald-600 bg-emerald-50 hover:bg-emerald-100 dark:text-emerald-400 dark:bg-emerald-950/30",
+        bgLight: "bg-emerald-50/50",
+        borderClass: "border-emerald-200",
+        placeholderText: "e.g., Balance this equation: H2 + O2 = H2O, or explain covalent bonding.",
+      },
+      {
+        id: "History",
+        name: "History",
+        icon: "book-open",
+        colorClass: "text-red-600 bg-red-50 hover:bg-red-100 dark:text-red-400 dark:bg-red-950/30",
+        bgLight: "bg-red-50/50",
+        borderClass: "border-red-200",
+        placeholderText: "e.g., What were the main causes of the French Revolution in 1789?",
+      },
+      {
+        id: "Literature",
+        name: "Literature & Essay",
+        icon: "file-text",
+        colorClass: "text-violet-600 bg-violet-50 hover:bg-violet-100 dark:text-violet-400 dark:bg-violet-950/30",
+        bgLight: "bg-violet-50/50",
+        borderClass: "border-violet-200",
+        placeholderText: "e.g., Analyze the metaphor of the green light in F. Scott Fitzgerald's The Great Gatsby.",
+      },
+      {
+        id: "General",
+        name: "Other Subjects",
+        icon: "help-circle",
+        colorClass: "text-slate-600 bg-slate-50 hover:bg-slate-100 dark:text-slate-400 dark:bg-slate-950/30",
+        bgLight: "bg-slate-50/50",
+        borderClass: "border-slate-200",
+        placeholderText: "e.g., Translate this sentence into Spanish, or explain economic elasticity principles.",
+      },
+    ];
+
+    const TUTOR_MODES = [
+      {
+        id: "step-by-step",
+        name: "Step-by-Step Explainer",
+        description: "Detailed walkthrough of the concept with theory explanations.",
+        icon: "graduation-cap",
+        badgeColor: "bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300",
+      },
+      {
+        id: "socratic",
+        name: "Socratic Method",
+        description: "Guides you with questions/hints to solve the problem yourself.",
+        icon: "cpu",
+        badgeColor: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+      },
+      {
+        id: "practice",
+        name: "Practice & Apply Mode",
+        description: "Solves your problem, then creates similar self-test questions.",
+        icon: "book-open",
+        badgeColor: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+      },
+      {
+        id: "direct",
+        name: "Direct Answers Only",
+        description: "Instant final answer and concise mathematical/logical proof.",
+        icon: "calculator",
+        badgeColor: "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300",
+      },
+    ];
+
+    function App() {
+      // Configuration & Integration State
+      const [apiType, setApiType] = useState(() => localStorage.getItem("tutor_api_type") || "server");
+      const [customServerUrl, setCustomServerUrl] = useState(() => localStorage.getItem("tutor_server_url") || window.location.origin);
+      const [geminiApiKey, setGeminiApiKey] = useState(() => localStorage.getItem("tutor_gemini_key") || "");
+      const [showSettings, setShowSettings] = useState(false);
+      const [darkMode, setDarkMode] = useState(() => localStorage.getItem("tutor_dark_mode") === "true");
+
+      // Core Application UX State
+      const [textPrompt, setTextPrompt] = useState("");
+      const [selectedSubject, setSelectedSubject] = useState("General");
+      const [selectedTutorMode, setSelectedTutorMode] = useState("step-by-step");
+      const [imagePreview, setImagePreview] = useState(null);
+      const [imageMimeType, setImageMimeType] = useState("image/jpeg");
+      const [loading, setLoading] = useState(false);
+      const [errorMsg, setErrorMsg] = useState(null);
+      const [isCopied, setIsCopied] = useState(false);
+      
+      // Secondary Chat Follow-up UX State
+      const [chatInput, setChatInput] = useState("");
+      const [chatLoading, setChatLoading] = useState(false);
+
+      // Local History Synchronization (shares the same storage key as the full-stack App!)
+      const [sessions, setSessions] = useState([]);
+      const [activeSession, setActiveSession] = useState(null);
+      const [sidebarOpen, setSidebarOpen] = useState(false);
+
+      const chatEndRef = useRef(null);
+      const fileInputRef = useRef(null);
+
+      // Load sessions and app configuration on mount
+      useEffect(() => {
+        try {
+          const stored = localStorage.getItem("ai_homework_sessions_v1");
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            setSessions(parsed);
+            if (parsed.length > 0) {
+              setActiveSession(parsed[0]);
+            }
+          }
+        } catch (e) {
+          console.error("Error reading localStorage database:", e);
+        }
+        
+        // Initialize lucide decorative icons
+        setTimeout(() => {
+          if (window.lucide) window.lucide.createIcons();
+        }, 300);
+      }, []);
+
+      // Trigger lucide icon replacement on view re-renders
+      useEffect(() => {
+        if (window.lucide) window.lucide.createIcons();
+      }, [activeSession, sessions, showSettings, sidebarOpen, loading, chatLoading]);
+
+      // Handle custom Dark Mode toggle
+      useEffect(() => {
+        if (darkMode) {
+          document.documentElement.classList.add("dark");
+          localStorage.setItem("tutor_dark_mode", "true");
+        } else {
+          document.documentElement.classList.remove("dark");
+          localStorage.setItem("tutor_dark_mode", "false");
+        }
+      }, [darkMode]);
+
+      // Save Sessions helper
+      const saveSessionsToLocal = (updatedSessions) => {
+        setSessions(updatedSessions);
+        try {
+          localStorage.setItem("ai_homework_sessions_v1", JSON.stringify(updatedSessions));
+        } catch (e) {
+          console.error("Error saving sessions:", e);
+        }
+      };
+
+      // Auto scroll chat
+      useEffect(() => {
+        if (chatEndRef.current) {
+          chatEndRef.current.scrollIntoView({ behavior: "smooth" });
+        }
+      }, [activeSession?.chatHistory, chatLoading]);
+
+      // Image drag-drop processing
+      const [dragOver, setDragOver] = useState(false);
+      const handleDragOver = (e) => {
+        e.preventDefault();
+        setDragOver(true);
+      };
+      const handleDragLeave = () => {
+        setDragOver(false);
+      };
+      const handleDrop = (e) => {
+        e.preventDefault();
+        setDragOver(false);
+        const files = e.dataTransfer.files;
+        if (files && files.length > 0) {
+          processFile(files[0]);
+        }
+      };
+
+      const processFile = (file) => {
+        if (!file.type.startsWith("image/")) {
+          setErrorMsg("Only image files are supported.");
+          return;
+        }
+        setImageMimeType(file.type);
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          if (e.target?.result) {
+            setImagePreview(e.target.result);
+            setErrorMsg(null);
+          }
+        };
+        reader.readAsDataURL(file);
+      };
+
+      const handleFileChange = (e) => {
+        const files = e.target.files;
+        if (files && files.length > 0) {
+          processFile(files[0]);
+        }
+      };
+
+      const clearImage = () => {
+        setImagePreview(null);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = "";
+        }
+      };
+
+      // Render Markdown safe
+      const renderMarkdown = (text) => {
+        if (!text) return "";
+        try {
+          return { __html: window.marked.parse(text) };
+        } catch (e) {
+          return { __html: text };
+        }
+      };
+
+      // Core Solver client caller
+      const handleSolve = async (e) => {
+        e.preventDefault();
+        if (!textPrompt && !imagePreview) {
+          setErrorMsg("Please provide an homework text question, or upload an image of the problem.");
+          return;
+        }
+
+        setLoading(true);
+        setErrorMsg(null);
+
+        try {
+          let solutionText = "";
+
+          if (apiType === "server") {
+            // Option 1: Route through the deployed Node/Express server
+            const targetUrl = `${customServerUrl.replace(/\/$/, "")}/api/solve`;
+            const response = await fetch(targetUrl, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                prompt: textPrompt,
+                image: imagePreview,
+                mimeType: imageMimeType,
+                subject: selectedSubject,
+                tutorMode: selectedTutorMode,
+              }),
+            });
+
+            if (!response.ok) {
+              const errData = await response.json().catch(() => ({}));
+              throw new Error(errData.message || errData.error || `Server responded with ${response.status}`);
+            }
+
+            const data = await response.json();
+            solutionText = data.solution;
+          } else if (apiType === "gemini_direct") {
+            // Option 2: Execute client-side directly using user's private Gemini API key!
+            if (!geminiApiKey) {
+              throw new Error("Please configure your private Google Gemini API Key in Settings to run client-side solver.");
+            }
+
+            solutionText = await callGeminiDirectly();
+          } else {
+            // Option 3: Offline Demo Simulation mode
+            solutionText = `### 💡 Study Mode: Offline Preview Solution
+
+You are running in offline demo simulation mode. Here is a simulated response for your **${selectedSubject}** question using **${TUTOR_MODES.find(m => m.id === selectedTutorMode)?.name || selectedTutorMode}** tutor mode:
+
+**Core Problem Analysis**:
+We detected an academic query about "${selectedSubject}".
+
+**Sample Step-by-Step Response**:
+1. **Identify Variables**: State what you know, list key variables, and organize physical parameters.
+2. **Apply Theoretical Formula**: Use classical formulae to solve or structure the argument:
+   $$\\int_{a}^{b} f(x)dx = F(b) - F(a)$$
+3. **Draft the Academic Proof**: Formulate logical deductions cleanly.
+
+*To activate live, real-time AI solver replies inside this standalone HTML page, click the **Settings Cog** icon in the upper-right corner and choose either **Local/Deployed Server** or **Google Gemini API Key**!*`;
+          }
+
+          // Generate unique session object
+          const newSession = {
+            id: String(Date.now()),
+            subject: selectedSubject,
+            tutorMode: selectedTutorMode,
+            prompt: textPrompt || "Problem Solved via Image",
+            image: imagePreview,
+            solution: solutionText,
+            solvedAt: new Date().toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+            chatHistory: [],
+          };
+
+          // Save to local sessions array
+          const updatedSessions = [newSession, ...sessions];
+          saveSessionsToLocal(updatedSessions);
+          setActiveSession(newSession);
+
+          // Clear form fields
+          setTextPrompt("");
+          setImagePreview(null);
+          if (fileInputRef.current) fileInputRef.current.value = "";
+
+        } catch (err) {
+          console.error("Solver Error:", err);
+          setErrorMsg(err.message || "An unexpected error occurred. Please check your connection or setting keys.");
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      // Client-side Direct API Integration with Gemini v1beta REST API
+      const callGeminiDirectly = async () => {
+        let systemInstruction = "";
+        const selectedSubjectStr = selectedSubject ? `[Subject: ${selectedSubject}] ` : "";
+
+        switch (selectedTutorMode) {
+          case "socratic":
+            systemInstruction = `${selectedSubjectStr}You are an encouraging Socratic tutor. Guide the student with 1-2 helpful questions. Do not give the direct answer yet.`;
+            break;
+          case "direct":
+            systemInstruction = `${selectedSubjectStr}Master solver. Provide direct final answer, then concise proofs.`;
+            break;
+          case "practice":
+            systemInstruction = `${selectedSubjectStr}Explain the solution step-by-step, then generate a similar self-test question in a folded <details> tag.`;
+            break;
+          case "step-by-step":
+          default:
+            systemInstruction = `${selectedSubjectStr}Provide a Quick Answer, followed by a detailed, numbered step-by-step breakdown and a Key Concept section.`;
+            break;
+        }
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`;
+        const parts = [{ text: `${systemInstruction}\n\nHere is the academic question to solve:\n${textPrompt || "Inspect the attached image for details."}` }];
+
+        if (imagePreview) {
+          const base64Data = imagePreview.includes("base64,") ? imagePreview.split("base64,")[1] : imagePreview;
+          parts.unshift({
+            inlineData: {
+              mimeType: imageMimeType,
+              data: base64Data
+            }
+          });
+        }
+
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { temperature: 0.3 }
+          })
+        });
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.error?.message || `Gemini API returned status ${response.status}`);
+        }
+
+        const result = await response.json();
+        return result.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to parse result from Gemini.";
+      };
+
+      // Follow-up Chat handler inside standalone app
+      const handleSendChatMessage = async (e) => {
+        e.preventDefault();
+        if (!chatInput.trim() || !activeSession) return;
+
+        const originalInput = chatInput;
+        const studentMsg = { role: "user", text: originalInput };
+        
+        // Update local state temporarily
+        const currentHistory = [...(activeSession.chatHistory || [])];
+        const updatedHistoryWithUser = [...currentHistory, studentMsg];
+        const activeCopy = { ...activeSession, chatHistory: updatedHistoryWithUser };
+        
+        setActiveSession(activeCopy);
+        setChatInput("");
+        setChatLoading(true);
+
+        try {
+          let replyText = "";
+
+          if (apiType === "server") {
+            const targetUrl = `${customServerUrl.replace(/\/$/, "")}/api/chat`;
+            const response = await fetch(targetUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                chatHistory: currentHistory.map(m => ({
+                  role: m.role === "user" ? "user" : "model",
+                  parts: [{ text: m.text }]
+                })),
+                latestMessage: originalInput,
+                primarySolution: activeSession.solution,
+              })
+            });
+
+            if (!response.ok) throw new Error("Could not continue the classroom conversation.");
+            const data = await response.json();
+            replyText = data.response;
+          } else if (apiType === "gemini_direct") {
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`;
+            const apiHistory = currentHistory.map(m => ({
+              role: m.role === "user" ? "user" : "model",
+              parts: [{ text: m.text }]
+            }));
+            
+            // Append system explanation and contextual guidance
+            apiHistory.push({
+              role: "user",
+              parts: [{ text: `Original Homework Problem & Solution Context:\n${activeSession.solution}\n\nStudent's followup question: ${originalInput}` }]
+            });
+
+            const response = await fetch(endpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: apiHistory, generationConfig: { temperature: 0.5 } })
+            });
+
+            if (!response.ok) throw new Error("API call failed.");
+            const data = await response.json();
+            replyText = data.candidates?.[0]?.content?.parts?.[0]?.text || "Sorry, I lost my train of thought. Please try again!";
+          } else {
+            replyText = `That's an excellent question about your **${activeSession.subject}** homework! I'd love to discuss it further once you enable the real-time AI Solver integration in the upper-right **Settings Cog**! 
+
+Currently, we are in the offline companion preview, but you can paste a Gemini API Key anytime to activate direct conversation threads. Keep up the high curiosity! 💡`;
+          }
+
+          const modelReply = { role: "model", text: replyText };
+          const finalHistory = [...updatedHistoryWithUser, modelReply];
+          
+          const finishedSession = { ...activeSession, chatHistory: finalHistory };
+          setActiveSession(finishedSession);
+
+          // Update general list
+          const updatedSessionsList = sessions.map(s => s.id === activeSession.id ? finishedSession : s);
+          saveSessionsToLocal(updatedSessionsList);
+
+        } catch (err) {
+          console.error(err);
+          const errorReply = { role: "model", text: "⚠️ Classroom communication interrupted. Please check your networks status or settings keys." };
+          const errorHistory = [...updatedHistoryWithUser, errorReply];
+          const errorSession = { ...activeSession, chatHistory: errorHistory };
+          setActiveSession(errorSession);
+        } finally {
+          setChatLoading(false);
+        }
+      };
+
+      const copyToClipboard = (text) => {
+        navigator.clipboard.writeText(text);
+        setIsCopied(true);
+        setTimeout(() => setIsCopied(false), 2000);
+      };
+
+      const deleteSession = (id, e) => {
+        e.stopPropagation();
+        const filtered = sessions.filter(s => s.id !== id);
+        saveSessionsToLocal(filtered);
+        if (activeSession?.id === id) {
+          setActiveSession(filtered.length > 0 ? filtered[0] : null);
+        }
+      };
+
+      return (
+        <div className={`min-h-screen flex flex-col ${darkMode ? "dark bg-slate-900 text-slate-100" : "bg-slate-50 text-slate-800"}`}>
+          
+          {/* TOP NAV BAR */}
+          <header className={`sticky top-0 z-40 px-4 py-3 flex items-center justify-between border-b ${darkMode ? "bg-slate-900/90 border-slate-800" : "bg-white/90 border-slate-200"} backdrop-blur`}>
+            <div className="flex items-center gap-3">
+              <button 
+                onClick={() => setSidebarOpen(!sidebarOpen)}
+                className={`p-2 rounded-lg cursor-pointer md:hidden hover:bg-slate-200 dark:hover:bg-slate-800`}
+                title="Sidebar Toggle"
+              >
+                <i data-lucide="menu" className="w-5 h-5"></i>
+              </button>
+              <div className="p-2 bg-indigo-600 rounded-xl text-white">
+                <i data-lucide="graduation-cap" className="w-6 h-6"></i>
+              </div>
+              <div>
+                <h1 className="font-semibold text-lg leading-tight flex items-center gap-1.5">
+                  Socratic Tutor <span className="text-xs bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-400 px-2 py-0.5 rounded-full font-medium">Standalone</span>
+                </h1>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Offline-ready smart homework solver & learning guide</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {/* Dark mode switcher */}
+              <button
+                onClick={() => setDarkMode(!darkMode)}
+                className={`p-2.5 rounded-xl cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400`}
+                title="Toggle visual style"
+              >
+                <i data-lucide={darkMode ? "sun" : "moon"} className="w-5 h-5"></i>
+              </button>
+
+              {/* Settings Trigger */}
+              <button
+                onClick={() => setShowSettings(!showSettings)}
+                className={`p-2.5 rounded-xl cursor-pointer ${showSettings ? 'bg-indigo-100 dark:bg-indigo-950 text-indigo-600' : 'hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400'}`}
+                title="Integration Settings"
+              >
+                <i data-lucide="settings" className="w-5 h-5"></i>
+              </button>
+            </div>
+          </header>
+
+          {/* MAIN WEB INTERFACE */}
+          <div className="flex-1 flex overflow-hidden relative">
+
+            {/* INTEGRATION SETTINGS PANEL (MODAL HIGHLIGHT) */}
+            {showSettings && (
+              <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex justify-end">
+                <div className={`w-full max-w-md h-full overflow-y-auto p-6 flex flex-col shadow-2xl border-l transition duration-300 ${darkMode ? "bg-slate-900 border-slate-800 text-slate-200" : "bg-white border-slate-200 text-slate-800"}`}>
+                  <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800 mb-6">
+                    <h3 className="font-semibold text-lg flex items-center gap-2">
+                      <i data-lucide="sliders-horizontal" className="w-5 h-5 text-indigo-600"></i>
+                      Solver Settings
+                    </h3>
+                    <button 
+                      onClick={() => setShowSettings(false)}
+                      className="p-1 px-2 text-sm rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+                    >
+                      Close X
+                    </button>
+                  </div>
+
+                  <div className="space-y-6 flex-1">
+                    <div>
+                      <label className="block text-sm font-medium mb-2">Connective Mode</label>
+                      <div className="grid grid-cols-3 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => { setApiType("server"); localStorage.setItem("tutor_api_type", "server"); }}
+                          className={`p-2 text-xs font-medium border rounded-xl text-center cursor-pointer transition ${apiType === "server" ? "border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600" : "border-slate-200 dark:border-slate-800"}`}
+                        >
+                          Server Proxy
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setApiType("gemini_direct"); localStorage.setItem("tutor_api_type", "gemini_direct"); }}
+                          className={`p-2 text-xs font-medium border rounded-xl text-center cursor-pointer transition ${apiType === "gemini_direct" ? "border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600" : "border-slate-200 dark:border-slate-800"}`}
+                        >
+                          Gemini Key
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setApiType("mock"); localStorage.setItem("tutor_api_type", "mock"); }}
+                          className={`p-2 text-xs font-medium border rounded-xl text-center cursor-pointer transition ${apiType === "mock" ? "border-indigo-600 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600" : "border-slate-200 dark:border-slate-800"}`}
+                        >
+                          Offline Demo
+                        </button>
+                      </div>
+                      <p className="text-xs text-slate-400 mt-2">
+                        Select how requests are formulated: either proxying through your deployed server, calling Gemini direct via browser, or offline demonstration.
+                      </p>
+                    </div>
+
+                    {apiType === "server" && (
+                      <div>
+                        <label className="block text-sm font-medium mb-2">Target Solver Backend URL</label>
+                        <input
+                          type="url"
+                          value={customServerUrl}
+                          onChange={(e) => { setCustomServerUrl(e.target.value); localStorage.setItem("tutor_server_url", e.target.value); }}
+                          placeholder="e.g. http://localhost:3000"
+                          className="w-full px-3 py-2 border rounded-xl text-sm focus:outline-indigo-600 bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700"
+                        />
+                        <p className="text-xs text-slate-400 mt-1">
+                          Normally matches host origin. If downloaded or deployed elsewhere, set your application URL here.
+                        </p>
+                      </div>
+                    )}
+
+                    {apiType === "gemini_direct" && (
+                      <div>
+                        <label className="block text-sm font-medium mb-1">Your Google Gemini Key</label>
+                        <input
+                          type="password"
+                          value={geminiApiKey}
+                          onChange={(e) => { setGeminiApiKey(e.target.value); localStorage.setItem("tutor_gemini_key", e.target.value); }}
+                          placeholder="AIzaSy..."
+                          className="w-full px-3 py-2 border rounded-xl text-sm focus:outline-indigo-600 bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700"
+                        />
+                        <p className="text-xs text-slate-400 mt-2">
+                          Your key is safely stored locally in your private web browser storage and is dispatched directly to standard Google REST endpoints.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-400 text-center">
+                    Socratic Standalone Client v1.0.0
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* SIDEBAR FOR HISTORIC SESSIONS */}
+            <aside className={`fixed md:relative inset-y-0 left-0 z-30 w-72 flex flex-col border-r transition-transform duration-300 md:translate-x-0 ${sidebarOpen ? "translate-x-0" : "-translate-x-full"} ${darkMode ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"}`}>
+              <div className="p-4 flex items-center justify-between border-b dark:border-slate-800">
+                <span className="font-semibold text-sm tracking-wide text-slate-400 uppercase">Class History</span>
+                <span className="text-xs px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/45 text-indigo-600 rounded-md font-mono">{sessions.length} sessions</span>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-2 space-y-1">
+                {sessions.length === 0 ? (
+                  <div className="p-4 text-center text-sm text-slate-400">
+                    No solved assignments saved yet. Your active solves show here.
+                  </div>
+                ) : (
+                  sessions.map((sess) => (
+                    <div
+                      key={sess.id}
+                      onClick={() => { setActiveSession(sess); setSidebarOpen(false); }}
+                      className={`group p-3 rounded-xl cursor-pointer text-left transition relative flex flex-col ${activeSession?.id === sess.id ? "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 border border-indigo-200 dark:border-indigo-900" : "hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent"}`}
+                    >
+                      <div className="flex items-center justify-between gap-1 mb-1">
+                        <span className="text-xs px-2 py-0.5 rounded-md font-medium font-mono uppercase bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                          {sess.subject}
+                        </span>
+                        <span className="text-[10px] text-slate-400">{sess.solvedAt}</span>
+                      </div>
+                      <p className="text-sm font-medium line-clamp-1 text-slate-700 dark:text-slate-200 mb-1 group-hover:pr-6">
+                        {sess.prompt}
+                      </p>
+                      
+                      {sess.image && (
+                        <div className="flex items-center gap-1 text-[11px] text-indigo-500 font-medium">
+                          <i data-lucide="image" className="w-3 h-3"></i> Has Screenshot
+                        </div>
+                      )}
+
+                      <button
+                        onClick={(e) => deleteSession(sess.id, e)}
+                        className="absolute right-2 bottom-3 p-1 rounded hover:bg-red-100 text-slate-400 hover:text-red-600 md:opacity-0 group-hover:opacity-100 transition"
+                        title="Delete Session"
+                      >
+                        <i data-lucide="trash-2" className="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </aside>
+
+            {/* INNER CONTENT AREA */}
+            <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 flex flex-col max-w-5xl mx-auto w-full space-y-6">
+              
+              {/* MAIN FORM PANEL */}
+              <section className={`p-4 md:p-6 rounded-2xl border ${darkMode ? "bg-slate-900 border-slate-800 text-white" : "bg-white border-slate-200 text-slate-800"} shadow-sm`}>
+                <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                  <i data-lucide="sparkles" className="text-indigo-600 w-5 h-5"></i>
+                  Ask Your Homework Solver
+                </h2>
+
+                <form onSubmit={handleSolve} className="space-y-6">
+                  
+                  {/* Subject Grid Selector */}
+                  <div>
+                    <label className="block text-xs font-semibold tracking-wide text-slate-400 uppercase mb-2">1. Choose Academic Subject</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {SUBJECTS.map((sub) => (
+                        <div
+                          key={sub.id}
+                          onClick={() => setSelectedSubject(sub.id)}
+                          className={`p-3 rounded-xl border cursor-pointer flex items-center gap-3 transition ${selectedSubject === sub.id ? "border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30" : "border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"}`}
+                        >
+                          <div className={`p-2 rounded-lg ${sub.colorClass}`}>
+                            <i data-lucide={sub.icon} className="w-4 h-4"></i>
+                          </div>
+                          <div>
+                            <span className="font-semibold text-xs block leading-tight">{sub.name}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Tutor Method / Mode Selector */}
+                  <div>
+                    <label className="block text-xs font-semibold tracking-wide text-slate-400 uppercase mb-2">2. Solve Mode Philosophy</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {TUTOR_MODES.map((mode) => (
+                        <div
+                          key={mode.id}
+                          onClick={() => setSelectedTutorMode(mode.id)}
+                          className={`p-3 rounded-xl border cursor-pointer flex flex-col justify-between transition ${selectedTutorMode === mode.id ? "border-indigo-600 bg-indigo-50/50 dark:bg-indigo-950/30" : "border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"}`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-semibold text-sm block">{mode.name}</span>
+                            <span className={`text-[10px] px-2 py-0.5 rounded ${mode.badgeColor}`}>
+                              {mode.id === "socratic" ? "Interactive" : "Instant"}
+                            </span>
+                          </div>
+                          <span className="text-xs text-slate-400 mt-1 block">
+                            {mode.description}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Prompt Text / Drag-drop area */}
+                  <div>
+                    <label className="block text-xs font-semibold tracking-wide text-slate-400 uppercase mb-2">3. Describe Problem or Take Snap</label>
+                    
+                    <div 
+                      onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
+                      onDrop={handleDrop}
+                      className={`border-2 border-dashed rounded-2xl p-4 transition min-h-36 flex flex-col justify-center items-center relative ${dragOver ? "border-indigo-600 bg-indigo-50 dark:bg-indigo-950/30" : "border-slate-300 dark:border-slate-800 hover:border-slate-400"}`}
+                    >
+                      {imagePreview ? (
+                        <div className="relative w-full max-w-sm">
+                          <img src={imagePreview} className="rounded-lg max-h-56 mx-auto object-contain border border-slate-200 dark:border-slate-800" alt="Preview" />
+                          <button
+                            type="button"
+                            onClick={clearImage}
+                            className="absolute -top-2 -right-2 p-1.5 bg-red-600 text-white rounded-full hover:bg-red-700 transition shadow"
+                          >
+                            <i data-lucide="x" className="w-4 h-4"></i>
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="text-center">
+                          <i data-lucide="upload" className="w-10 h-10 text-slate-400 mx-auto mb-2"></i>
+                          <p className="text-sm font-medium">Drag and drop problem screenshot here</p>
+                          <p className="text-xs text-slate-400 mt-1">Supports camera snapshots on mobile devices</p>
+                          <label className="mt-3 inline-flex items-center gap-1 bg-indigo-600 text-white px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer hover:bg-indigo-700 transition">
+                            <i data-lucide="camera" className="w-3.5 h-3.5"></i> Select File / Snap
+                            <input 
+                              type="file" 
+                              ref={fileInputRef} 
+                              onChange={handleFileChange} 
+                              accept="image/*" 
+                              capture="environment" 
+                              className="hidden" 
+                            />
+                          </label>
+                        </div>
+                      )}
+                    </div>
+
+                    <textarea
+                      value={textPrompt}
+                      onChange={(e) => setTextPrompt(e.target.value)}
+                      placeholder={SUBJECTS.find(s => s.id === selectedSubject)?.placeholderText || "Write your math question, physics equation prompt, or history inquiry here..."}
+                      className="w-full mt-3 p-3 text-sm border rounded-xl focus:outline-indigo-600 bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 transition min-h-24"
+                    />
+                  </div>
+
+                  {errorMsg && (
+                    <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/30 text-red-600 border border-red-200 dark:border-red-900 text-sm">
+                      <strong>Execution Warning:</strong> {errorMsg}
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full bg-indigo-600 text-white font-semibold py-3 px-4 rounded-xl hover:bg-indigo-700 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {loading ? (
+                      <>
+                        <i data-lucide="loader-2" className="w-4 h-4 animate-spin"></i> Analyzing Exercise with AI...
+                      </>
+                    ) : (
+                      <>
+                        <i data-lucide="sparkles" className="w-4 h-4"></i> Solve with AI Tutor
+                      </>
+                    )}
+                  </button>
+
+                </form>
+              </section>
+
+              {/* CURRENT SOLVE RESULT AREA */}
+              {activeSession && (
+                <section className={`p-4 md:p-6 rounded-2xl border ${darkMode ? "bg-slate-900 border-slate-800 text-white" : "bg-white border-slate-200 text-slate-800"} shadow-sm space-y-6`}>
+                  <div className="flex items-center justify-between border-b dark:border-slate-800 pb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs px-2.5 py-1 font-mono uppercase bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-400 rounded-lg">
+                        {activeSession.subject}
+                      </span>
+                      <span className="text-xs text-slate-400">Solved: {activeSession.solvedAt}</span>
+                    </div>
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => copyToClipboard(activeSession.solution)}
+                        className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500"
+                        title="Copy solution markdown"
+                      >
+                        <i data-lucide={isCopied ? "check" : "copy"} className={`w-4 h-4 ${isCopied ? "text-emerald-500" : ""}`}></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  {activeSession.image && (
+                    <div className="bg-slate-150 dark:bg-slate-800/40 p-2 rounded-xl border dark:border-slate-800 max-w-sm">
+                      <span className="text-[10px] text-slate-400 block mb-1">Uploaded Context Image</span>
+                      <img src={activeSession.image} className="rounded-lg max-h-40 object-contain mx-auto" alt="Problem Screenshot" />
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    <span className="text-xs font-semibold tracking-wide text-slate-400 uppercase block">Expert Tutor Reasoning</span>
+                    <div 
+                      className="markdown-body p-4 rounded-xl bg-slate-100/50 dark:bg-slate-800/25 border dark:border-slate-800"
+                      dangerouslySetInnerHTML={renderMarkdown(activeSession.solution)}
+                    />
+                  </div>
+
+                  {/* Socratic Chat Interactive Follow-up */}
+                  <div className="border-t border-slate-200 dark:border-slate-800 pt-6 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-semibold text-md flex items-center gap-2">
+                        <i data-lucide="message-square" className="text-indigo-600 w-4 h-4"></i>
+                        Socratic Follow-up Classroom Chat
+                      </h4>
+                      <span className="text-xs text-slate-400">Clarify equations and steps anytime</span>
+                    </div>
+
+                    {/* Chat Logs */}
+                    <div className="space-y-3 max-h-80 overflow-y-auto p-3 bg-slate-100 dark:bg-slate-800/40 border dark:border-slate-800 rounded-2xl">
+                      {(!activeSession.chatHistory || activeSession.chatHistory.length === 0) ? (
+                        <div className="text-center p-6 text-sm text-slate-400 flex flex-col justify-center items-center">
+                          <i data-lucide="message-square" className="w-8 h-8 opacity-40 mb-2"></i>
+                          <span>No clarification messages exchanged yet. Ask your question in the keyboard panel below to start!</span>
+                        </div>
+                      ) : (
+                        activeSession.chatHistory.map((m, idx) => (
+                          <div
+                            key={idx}
+                            className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}
+                          >
+                            <div className={`p-3 max-w-[85%] rounded-2xl text-sm ${m.role === "user" ? "bg-indigo-600 text-white rounded-br-none" : "bg-white dark:bg-slate-900 border dark:border-slate-800 text-slate-800 dark:text-slate-100 rounded-bl-none shadow-sm"}`}>
+                              <span className="text-[10px] block opacity-60 mb-0.5 font-semibold tracking-wide uppercase">
+                                {m.role === "user" ? "You" : "Socratic Assistant"}
+                              </span>
+                              <div className="markdown-body" dangerouslySetInnerHTML={renderMarkdown(m.text)} />
+                            </div>
+                          </div>
+                        ))
+                      )}
+                      
+                      {chatLoading && (
+                        <div className="flex justify-start">
+                          <div className="p-3 bg-white dark:bg-slate-900 border dark:border-slate-800 text-slate-400 rounded-2xl rounded-bl-none shadow-sm flex items-center gap-2">
+                            <i data-lucide="loader-2" className="w-4 h-4 animate-spin"></i>
+                            <span className="text-xs">Tutor is drafting helper tip...</span>
+                          </div>
+                        </div>
+                      )}
+                      <div ref={chatEndRef}></div>
+                    </div>
+
+                    {/* Chat input form */}
+                    <form onSubmit={handleSendChatMessage} className="flex gap-2">
+                      <input
+                        type="text"
+                        value={chatInput}
+                        onChange={(e) => setChatInput(e.target.value)}
+                        placeholder="e.g. Can you explain why we factored out the x term in step 2?"
+                        className="flex-1 p-3 text-sm border rounded-xl focus:outline-indigo-600 bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 transition"
+                      />
+                      <button
+                        type="submit"
+                        disabled={chatLoading || !chatInput.trim()}
+                        className="p-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition disabled:opacity-50 flex items-center justify-center cursor-pointer"
+                        title="Send message"
+                      >
+                        <i data-lucide="send" className="w-4 h-4"></i>
+                      </button>
+                    </form>
+                  </div>
+                </section>
+              )}
+
+            </main>
+          </div>
+        </div>
+      );
+    }
+
+    // Mount the Application securely
+    const container = document.getElementById('root');
+    const root = ReactDOM.createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+</html>
